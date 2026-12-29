@@ -18,7 +18,7 @@ export function createContactShadow(): Mesh {
       varying vec2 vPos;
       void main() {
         float r = length(vPos);
-        float soft = 0.42 * (1.0 - smoothstep(0.15, 1.05, r));
+        float soft = 0.42 * (1.0 - smoothstep(0.15, 0.98, r));
         float contact = 0.4 * exp(-r * r * 7.0);
         gl_FragColor = vec4(vec3(0.0), soft + contact);
       }`,

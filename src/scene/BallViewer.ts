@@ -19,7 +19,7 @@ export interface BallViewerOptions {
 }
 
 const DISTANCE = { min: 5.6, initial: 8.1, max: 11 };
-const VIEW_ELEVATION = MathUtils.degToRad(8);
+const VIEW_ELEVATION = MathUtils.degToRad(5);
 /** Puts the softbox at the upper left and the dark part of the studio on the right. */
 const ENVIRONMENT_TILT = new Euler(MathUtils.degToRad(80), Math.PI, 0);
 const TURN_MS = 900;

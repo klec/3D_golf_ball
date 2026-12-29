@@ -13,7 +13,8 @@ const CSS = `
 .gb3d-stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 .gb3d-stage canvas:active{cursor:grabbing}
 .gb3d-stage.gb3d-visible{visibility:visible}
-.gb3d-on .slick-list{visibility:hidden}
+.gb3d-on .slick-list{pointer-events:none}
+.gb3d-on .slick-list .primary-image{visibility:hidden}
 .gb3d-on .slick-arrow{z-index:6}
 .gb3d-thumb{position:relative}
 .gb3d-thumb::after{content:"3D";position:absolute;top:2px;right:2px;padding:1px 4px;border-radius:3px;background:#111;color:#fff;font:700 10px/14px sans-serif;pointer-events:none}
