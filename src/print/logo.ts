@@ -29,6 +29,8 @@ const sizeSvg = (source: string): string => {
 
 export const loadImage = async (url: string): Promise<HTMLImageElement> => {
   const image = new Image();
+  // Lets images from another origin be drawn without tainting the canvas.
+  image.crossOrigin = 'anonymous';
   image.src = url;
   await image.decode();
   return image;
@@ -45,5 +47,5 @@ export async function readLogo(file: File): Promise<Logo> {
   } catch {
     throw new Error('Не удалось прочитать изображение.');
   }
-  return { name: file.name, dataUrl };
+  return { name: file.name, url: dataUrl };
 }

@@ -2,7 +2,7 @@ import { Color, MeshPhysicalMaterial, type Texture } from 'three';
 import { ZONE_IDS, type BallColor, type ZoneId } from '../config';
 import { PRINT_HALF_ANGLE } from '../print/drawPrint';
 import { DIMPLE_SHADER, type DimpleTextures } from './dimpleShader';
-import { ZONE_FRAMES } from './zones';
+import { PRINT_FRAMES } from './zones';
 
 /** Rim is linear RGB: above 1 it stays bright on yellow, below 1 it keeps the white ball visible on a white page. */
 const LOOKS: Record<BallColor, { base: string; glow: string; rim: [number, number, number] }> = {
@@ -10,14 +10,14 @@ const LOOKS: Record<BallColor, { base: string; glow: string; rim: [number, numbe
   white: { base: '#f1f2f0', glow: '#000000', rim: [0.72, 0.74, 0.76] },
 };
 
-const ZONE_COUNT = ZONE_IDS.length;
+const FRAME_COUNT = PRINT_FRAMES.length;
 
 const FRAGMENT_HEADER = /* glsl */ `
 varying vec3 vBallDir;
-uniform sampler2D uPrint[${ZONE_COUNT}];
-uniform vec3 uZoneNormal[${ZONE_COUNT}];
-uniform vec3 uZoneRight[${ZONE_COUNT}];
-uniform vec3 uZoneUp[${ZONE_COUNT}];
+uniform sampler2D uPrint[${ZONE_IDS.length}];
+uniform vec3 uZoneNormal[${FRAME_COUNT}];
+uniform vec3 uZoneRight[${FRAME_COUNT}];
+uniform vec3 uZoneUp[${FRAME_COUNT}];
 uniform vec3 uRimColor;
 
 // Azimuthal equidistant projection: canvas distance equals arc length on the ball.
@@ -29,18 +29,19 @@ vec2 zoneUv(vec3 dir, vec3 n, vec3 right, vec3 up) {
 }
 
 void applyPrint(inout vec3 base, inout float bare, sampler2D map, vec3 dir, vec3 n, vec3 right, vec3 up) {
-  vec4 ink = texture2D(map, zoneUv(dir, n, right, up));
+  vec2 uv = zoneUv(dir, n, right, up);
+  vec4 ink = texture2D(map, uv);
   // The texture is premultiplied, so edges keep the ink color.
-  if (dot(dir, n) > ${Math.cos(PRINT_HALF_ANGLE).toFixed(4)}) {
+  if (dot(dir, n) > 0.0 && all(lessThan(abs(uv - 0.5), vec2(0.5)))) {
     base = base * (1.0 - ink.a) + ink.rgb;
     bare *= 1.0 - ink.a;
   }
 }
 `;
 
-const PRINT_CALLS = ZONE_IDS.map(
-  (_, i) =>
-    `applyPrint(diffuseColor.rgb, bare, uPrint[${i}], ballDir, uZoneNormal[${i}], uZoneRight[${i}], uZoneUp[${i}]);`,
+const PRINT_CALLS = PRINT_FRAMES.map(
+  ({ zone }, i) =>
+    `applyPrint(diffuseColor.rgb, bare, uPrint[${ZONE_IDS.indexOf(zone)}], ballDir, uZoneNormal[${i}], uZoneRight[${i}], uZoneUp[${i}]);`,
 ).join('\n');
 
 export class BallMaterial extends MeshPhysicalMaterial {
@@ -52,7 +53,7 @@ export class BallMaterial extends MeshPhysicalMaterial {
   constructor(prints: Record<ZoneId, Texture>) {
     super({ roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.13, ior: 1.5 });
     this.onBeforeCompile = (shader) => {
-      const frames = ZONE_IDS.map((id) => ZONE_FRAMES[id]);
+      const frames = PRINT_FRAMES.map(({ frame }) => frame);
       Object.assign(shader.uniforms, {
         uPrint: { value: ZONE_IDS.map((id) => prints[id]) },
         uZoneNormal: { value: frames.map((f) => f.normal) },

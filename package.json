@@ -8,6 +8,7 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
+    "build:plugin": "tsc --noEmit && vite build --config vite.plugin.config.ts",
     "preview": "vite preview"
   },
   "dependencies": {

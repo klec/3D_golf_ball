@@ -1,9 +1,9 @@
-import type { ZoneId, ZonePrint } from '../config';
+import type { PrintLine, ZoneId, ZonePrint } from '../config';
 import { cssFont } from './fonts';
 
 /** Canvas side in pixels and the half-angle of the ball patch it covers. */
 export const PRINT_CANVAS_SIZE = 2048;
-export const PRINT_HALF_ANGLE = 0.62;
+export const PRINT_HALF_ANGLE = 0.75;
 
 const PX_PER_RADIAN = PRINT_CANVAS_SIZE / (2 * PRINT_HALF_ANGLE);
 /** Em size at fontSize 100, in radians; measured on the reference render. */
@@ -11,7 +11,9 @@ const BASE_FONT_ANGLE = 0.085;
 const LINE_HEIGHT = 1.2;
 const MAX_WIDTH = 0.95 * PX_PER_RADIAN;
 const MAX_HEIGHT = 0.85 * PX_PER_RADIAN;
-const LOGO_BOX = 0.36 * PX_PER_RADIAN;
+const LOGO_ANGLE = 0.36;
+/** Marking slot beside the nameplate, measured on the reference render. */
+const MARKING = { x: 0.535, y: -0.335, angle: 0.25 };
 const GAP = 0.05 * PX_PER_RADIAN;
 const PLACEHOLDER_COLOR = '#2b2d2f';
 
@@ -23,50 +25,58 @@ interface Block {
 
 const textBlock = (
   ctx: CanvasRenderingContext2D,
-  lines: string[],
+  lines: PrintLine[],
   font: ZonePrint['font'],
-  px: number,
-  color: string,
 ): Block => {
-  ctx.font = cssFont(font, px);
+  const rows = lines.map(({ text, fontSize, color }) => {
+    const px = (fontSize / 100) * BASE_FONT_ANGLE * PX_PER_RADIAN;
+    ctx.font = cssFont(font, px);
+    return { text, color, px, width: ctx.measureText(text).width };
+  });
   return {
-    width: Math.max(...lines.map((line) => ctx.measureText(line).width)),
-    height: lines.length * px * LINE_HEIGHT,
+    width: Math.max(...rows.map((row) => row.width)),
+    height: rows.reduce((sum, row) => sum + row.px * LINE_HEIGHT, 0),
     draw(target, top) {
-      target.font = cssFont(font, px);
-      target.fillStyle = color;
-      lines.forEach((line, i) => {
+      let rowTop = top;
+      rows.forEach(({ text, color, px }) => {
+        target.font = cssFont(font, px);
+        target.fillStyle = color;
         // Center on the actual glyph box: font metrics differ between families.
         const m = target.measureText('H');
-        const middle = top + (i + 0.5) * px * LINE_HEIGHT;
-        target.fillText(line, 0, middle + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+        const middle = rowTop + 0.5 * px * LINE_HEIGHT;
+        target.fillText(text, 0, middle + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+        rowTop += px * LINE_HEIGHT;
       });
     },
   };
 };
 
-const imageBlock = (image: HTMLImageElement): Block => {
-  const scale = LOGO_BOX / Math.max(image.naturalWidth, image.naturalHeight, 1);
+const imageBlock = (image: HTMLImageElement, angle: number): Block => {
+  const scale = (angle * PX_PER_RADIAN) / Math.max(image.naturalWidth, image.naturalHeight, 1);
   const width = image.naturalWidth * scale;
   const height = image.naturalHeight * scale;
   return { width, height, draw: (ctx, top) => ctx.drawImage(image, -width / 2, top, width, height) };
 };
 
 /** Neutral stand-in for a manufacturer stamp. */
-const placeholderBlock = (ctx: CanvasRenderingContext2D, zone: ZoneId): Block => {
-  const label = zone === 'nameplate' ? '◂ MODEL ▸' : 'YOUR LOGO';
-  return textBlock(ctx, [label], 'montserrat', 0.085 * PX_PER_RADIAN, PLACEHOLDER_COLOR);
-};
+const PLACEHOLDER: PrintLine = { text: 'YOUR LOGO', fontSize: 130, color: PLACEHOLDER_COLOR };
+const PLAY_NUMBER_SIZE = 270;
+
+export interface PlayNumber {
+  text: string;
+  color: string;
+}
 
 export interface PrintSource {
   zone: ZoneId;
   print: ZonePrint;
-  playNumber: string;
+  number: PlayNumber;
   logo: HTMLImageElement | null;
+  marking: HTMLImageElement | null;
 }
 
 export function drawPrint(ctx: CanvasRenderingContext2D, source: PrintSource): void {
-  const { zone, print, playNumber, logo } = source;
+  const { zone, print, number, logo, marking } = source;
   const size = PRINT_CANVAS_SIZE;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, size, size);
@@ -74,15 +84,17 @@ export function drawPrint(ctx: CanvasRenderingContext2D, source: PrintSource): v
   ctx.textBaseline = 'alphabetic';
 
   const blocks: Block[] = [];
-  if (logo) blocks.push(imageBlock(logo));
-  const lines = print.lines.map((line) => line.trim()).filter(Boolean);
-  if (lines.length) {
-    const px = (print.fontSize / 100) * BASE_FONT_ANGLE * PX_PER_RADIAN;
-    blocks.push(textBlock(ctx, lines, print.font, px, print.color));
-  }
-  if (!blocks.length && zone !== 'standard') blocks.push(placeholderBlock(ctx, zone));
-  if (playNumber && (zone === 'northPole' || zone === 'southPole')) {
-    blocks.push(textBlock(ctx, [playNumber], 'montserrat', 0.13 * PX_PER_RADIAN, print.color));
+  if (logo) blocks.push(imageBlock(logo, print.logo?.angle ?? LOGO_ANGLE));
+  const lines = print.lines.filter((line) => line.text.trim());
+  if (lines.length) blocks.push(textBlock(ctx, lines, print.font));
+  if (zone === 'nameplate') {
+    if (!blocks.length) blocks.push(textBlock(ctx, [PLACEHOLDER], 'montserrat'));
+    if (number.text) blocks.push(textBlock(ctx, [{ ...number, fontSize: PLAY_NUMBER_SIZE }], 'montserrat'));
+    if (marking) {
+      const block = imageBlock(marking, MARKING.angle);
+      ctx.setTransform(1, 0, 0, 1, size / 2 + MARKING.x * PX_PER_RADIAN, size / 2 + MARKING.y * PX_PER_RADIAN);
+      block.draw(ctx, -block.height / 2);
+    }
   }
   if (!blocks.length) return;
 

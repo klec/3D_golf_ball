@@ -1,11 +1,7 @@
-import '@fontsource/montserrat/600.css';
-import '@fontsource/oswald/500.css';
-import '@fontsource/playfair-display/700.css';
-import '@fontsource/caveat/700.css';
 import type { FontId } from '../config';
 
 export const FONTS: Record<FontId, { label: string; family: string; weight: number }> = {
-  montserrat: { label: 'Montserrat', family: 'Montserrat', weight: 600 },
+  montserrat: { label: 'Montserrat', family: 'Montserrat', weight: 700 },
   oswald: { label: 'Oswald', family: 'Oswald', weight: 500 },
   playfair: { label: 'Playfair Display', family: 'Playfair Display', weight: 700 },
   caveat: { label: 'Caveat', family: 'Caveat', weight: 700 },

@@ -1,6 +1,6 @@
 import {
   BALL_COLORS, FONT_IDS, FONT_SIZE_RANGE, MAX_LINE_LENGTH, SURFACES, ZONE_IDS, normalizeLine, normalizePlayNumber,
-  type BallColor, type FontId, type Surface, type ZoneId, type ZonePrint,
+  type BallColor, type FontId, type PrintLine, type Surface, type ZoneId, type ZonePrint,
 } from './config';
 import { FONTS } from './print/fonts';
 import { readLogo } from './print/logo';
@@ -62,7 +62,7 @@ const template = `
   <fieldset>
     <legend>Игровой номер</legend>
     <input type="text" name="playNumber" inputmode="numeric" maxlength="2" aria-label="Игровой номер" />
-    <p class="hint">Печатается на обоих полюсах.</p>
+    <p class="hint">Печатается под обеими надписями Nameplate.</p>
   </fieldset>`;
 
 export function mountPanel(form: HTMLFormElement, store: ConfigStore, focusZone: (id: ZoneId) => void): void {
@@ -94,16 +94,16 @@ export function mountPanel(form: HTMLFormElement, store: ConfigStore, focusZone:
   const sync = (): void => {
     const config = store.get();
     const print = config.zones[zone];
-    lines.forEach((input, i) => setValue(input, print.lines[i] ?? ''));
+    lines.forEach((input, i) => setValue(input, print.lines[i]!.text));
     setValue(font, print.font);
-    setValue(size, String(print.fontSize));
-    sizeValue.value = `${print.fontSize}%`;
-    setValue(color, print.color);
+    setValue(size, String(print.lines[0].fontSize));
+    sizeValue.value = `${print.lines[0].fontSize}%`;
+    setValue(color, print.lines[0].color);
     setValue(playNumber, config.playNumber);
     logoState.hidden = !print.logo;
     logoName.textContent = print.logo?.name ?? '';
     all('[data-zone]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.zone === zone)));
-    all('[data-ink]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ink === print.color)));
+    all('[data-ink]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ink === print.lines[0].color)));
     all<HTMLInputElement>('[name=ballColor]').forEach((r) => (r.checked = r.value === config.ballColor));
     all<HTMLInputElement>('[name=surface]').forEach((r) => (r.checked = r.value === config.surface));
   };
@@ -115,6 +115,9 @@ export function mountPanel(form: HTMLFormElement, store: ConfigStore, focusZone:
     focusZone(id);
   };
   const edit = (patch: Partial<ZonePrint>): void => store.updateZone(zone, patch);
+  // The panel styles all lines of a zone together.
+  const editLines = (patch: (line: PrintLine, i: number) => Partial<PrintLine>): void =>
+    edit({ lines: store.get().zones[zone].lines.map((l, i) => ({ ...l, ...patch(l, i) })) as ZonePrint['lines'] });
 
   lines.forEach((input) =>
     input.addEventListener('input', (event) => {
@@ -126,16 +129,16 @@ export function mountPanel(form: HTMLFormElement, store: ConfigStore, focusZone:
         input.value = value;
         input.setSelectionRange(caret, caret);
       }
-      edit({ lines: lines.map((el) => normalizeLine(el.value)) as ZonePrint['lines'] });
+      editLines((_, i) => ({ text: normalizeLine(lines[i]!.value) }));
     }),
   );
   lines.forEach((input) =>
     input.addEventListener('compositionend', () => input.dispatchEvent(new InputEvent('input'))),
   );
   font.addEventListener('change', () => edit({ font: font.value as FontId }));
-  size.addEventListener('input', () => edit({ fontSize: Number(size.value) }));
-  color.addEventListener('input', () => edit({ color: color.value }));
-  all('[data-ink]').forEach((b) => b.addEventListener('click', () => edit({ color: b.dataset.ink! })));
+  size.addEventListener('input', () => editLines(() => ({ fontSize: Number(size.value) })));
+  color.addEventListener('input', () => editLines(() => ({ color: color.value })));
+  all('[data-ink]').forEach((b) => b.addEventListener('click', () => editLines(() => ({ color: b.dataset.ink! }))));
   all('[data-zone]').forEach((b) => b.addEventListener('click', () => selectZone(b.dataset.zone as ZoneId)));
   all<HTMLInputElement>('[name=ballColor]').forEach((r) =>
     r.addEventListener('change', () => store.update({ ballColor: r.value as BallColor })),
@@ -146,7 +149,7 @@ export function mountPanel(form: HTMLFormElement, store: ConfigStore, focusZone:
   playNumber.addEventListener('input', () => {
     playNumber.value = normalizePlayNumber(playNumber.value);
     store.update({ playNumber: playNumber.value });
-    if (zone !== 'northPole' && zone !== 'southPole') selectZone('northPole');
+    if (zone !== 'nameplate') selectZone('nameplate');
   });
   find('[data-logo-remove]').addEventListener('click', () => edit({ logo: null }));
   file.addEventListener('change', async () => {

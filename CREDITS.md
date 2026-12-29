@@ -14,7 +14,7 @@ CC BY требует указывать автора везде, где пока
 
 ## HDR-окружение
 
-«[Studio Small 09](https://polyhaven.com/a/studio_small_09)», автор Sergej Majboroda, Poly Haven, лицензия [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+«[Studio Small 09](https://polyhaven.com/a/studio_small_09)», автор Sergej Majboroda, Poly Haven, лицензия [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Плагин использует копию, уменьшенную до 512×256.
 
 ## Шрифты
 

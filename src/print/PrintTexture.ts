@@ -1,6 +1,6 @@
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace } from 'three';
-import type { ZoneId, ZonePrint } from '../config';
-import { drawPrint, PRINT_CANVAS_SIZE } from './drawPrint';
+import type { Logo, ZoneId, ZonePrint } from '../config';
+import { drawPrint, PRINT_CANVAS_SIZE, type PlayNumber } from './drawPrint';
 import { loadFont } from './fonts';
 import { loadImage } from './logo';
 
@@ -8,9 +8,8 @@ import { loadImage } from './logo';
 export class PrintTexture {
   readonly texture: CanvasTexture;
   private readonly ctx: CanvasRenderingContext2D;
+  private readonly images = new Map<string, Promise<HTMLImageElement | null>>();
   private version = 0;
-  private logoUrl: string | null = null;
-  private logo: HTMLImageElement | null = null;
 
   constructor(private readonly zone: ZoneId, anisotropy: number) {
     const canvas = document.createElement('canvas');
@@ -26,19 +25,32 @@ export class PrintTexture {
     this.texture.anisotropy = anisotropy;
   }
 
-  async paint(print: ZonePrint, playNumber: string): Promise<void> {
+  /** Resolves to null for a broken image: the rest of the print is still worth showing. */
+  private load(source: Logo | null): Promise<HTMLImageElement | null> {
+    if (!source) return Promise.resolve(null);
+    let image = this.images.get(source.url);
+    if (!image) {
+      image = loadImage(source.url).catch(() => {
+        console.warn(`Print image failed to load: ${source.name}`);
+        this.images.delete(source.url);
+        return null;
+      });
+      this.images.set(source.url, image);
+    }
+    return image;
+  }
+
+  async paint(print: ZonePrint, number: PlayNumber): Promise<void> {
     const version = ++this.version;
-    const url = print.logo?.dataUrl ?? null;
-    const [logo] = await Promise.all([
-      url === this.logoUrl ? this.logo : url ? loadImage(url) : null,
-      loadFont(print.font, print.lines.join('')),
-      loadFont('montserrat', '0123456789◂▸'),
+    const [logo, marking] = await Promise.all([
+      this.load(print.logo),
+      this.load(print.marking),
+      loadFont(print.font, print.lines.map((line) => line.text).join('')),
+      loadFont('montserrat', 'YOUR LOGO 0123456789'),
     ]);
     // A newer edit started while assets were loading.
     if (version !== this.version) return;
-    this.logoUrl = url;
-    this.logo = logo;
-    drawPrint(this.ctx, { zone: this.zone, print, playNumber, logo });
+    drawPrint(this.ctx, { zone: this.zone, print, number, logo, marking });
     this.texture.needsUpdate = true;
   }
 }
