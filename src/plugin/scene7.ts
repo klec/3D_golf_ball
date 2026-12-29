@@ -40,11 +40,11 @@ export function parseScene7Url(source: string): Scene7Image | null {
   const slash = url.pathname.lastIndexOf('/');
   const match = TEMPLATE.exec(decode(url.pathname.slice(slash + 1)));
   if (!match) return null;
-  // Not URLSearchParams: it would turn a literal "+" into a space.
+  // Not URLSearchParams: it garbles text with a stray "%". The store writes spaces as "+".
   const params = new Map<string, string>();
   for (const pair of url.search.slice(1).split('&')) {
     const equals = pair.indexOf('=');
-    if (equals > 0) params.set(decode(pair.slice(0, equals)).toLowerCase(), decode(pair.slice(equals + 1)));
+    if (equals > 0) params.set(decode(pair.slice(0, equals)).toLowerCase(), decode(pair.slice(equals + 1).replaceAll('+', ' ')));
   }
   return {
     zone: TEMPLATE_ZONES[match[2]!.toLowerCase()]!,

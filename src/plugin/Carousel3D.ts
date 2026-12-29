@@ -21,6 +21,18 @@ const CSS = `
 .gb3d-on ${THUMBNAILS} li.slick-active{border-bottom-color:transparent}
 ${THUMBNAILS} li.gb3d-thumb.gb3d-selected{border-bottom:2px solid #c8102e}`;
 
+/**
+ * Reads whichever URL the slide still has: a failed render gets a placeholder src,
+ * and the store removes href from some slides.
+ */
+const parseSlide = (link: HTMLElement): Scene7Image | null => {
+  for (const url of [link.dataset.thumb, link.getAttribute('href'), link.querySelector('img')?.src]) {
+    const image = url ? parseScene7Url(url) : null;
+    if (image) return image;
+  }
+  return null;
+};
+
 /** Adds a 3D slide to the store's slick carousel and keeps it in step with the Scene7 URLs. */
 export class Carousel3D {
   private readonly style = document.createElement('style');
@@ -158,11 +170,8 @@ export class Carousel3D {
     for (const root of [this.preload, this.container]) {
       const links = root ? [...root.querySelectorAll<HTMLAnchorElement>('a.main-image')] : [];
       for (const link of links) {
-        // A failed render gets a placeholder src, while the link keeps the original URL.
-        for (const url of [link.dataset.thumb, link.getAttribute('href'), link.querySelector('img')?.src]) {
-          const image = url ? parseScene7Url(url) : null;
-          if (image?.params.has('$playnumber')) return image;
-        }
+        const image = parseSlide(link);
+        if (image?.params.has('$playnumber')) return image;
       }
     }
     return null;
@@ -193,7 +202,7 @@ export class Carousel3D {
   private followSlide(): void {
     const current = this.container.querySelector<HTMLElement>('.slick-current');
     const link = current?.matches('a') ? current : current?.querySelector('a');
-    const zone = parseScene7Url(link?.getAttribute('href') ?? '')?.zone;
+    const zone = link && parseSlide(link)?.zone;
     if (!zone || zone === this.zone) return;
     this.zone = zone;
     this.viewer.focusZone(zone);
