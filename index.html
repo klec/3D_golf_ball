@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Конфигуратор мяча для гольфа</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23c6f432'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="layout">
+      <section class="stage" aria-label="3D-превью мяча">
+        <canvas id="view" aria-label="Мяч для гольфа, вращается перетаскиванием"></canvas>
+        <p id="status" class="status" role="status">Загрузка модели…</p>
+      </section>
+      <form id="panel" class="panel" autocomplete="off"></form>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
