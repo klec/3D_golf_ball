@@ -7,11 +7,9 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import './styles.css';
 import { createDefaultConfig } from './config';
 import { BallViewer } from './scene/BallViewer';
-import { loadBallGeometry } from './scene/loadBallGeometry';
 import { ConfigStore } from './store';
 import { mountPanel } from './ui';
 
-const MODEL_URL = `${import.meta.env.BASE_URL}models/golf-ball.glb`;
 const HDR_URL = `${import.meta.env.BASE_URL}hdri/studio_small_09_1k.hdr`;
 
 const status = document.querySelector<HTMLElement>('#status')!;
@@ -26,7 +24,6 @@ const fail = (reason: unknown): void => {
 try {
   const viewer = new BallViewer(document.querySelector<HTMLCanvasElement>('#view')!, {
     loadEnvironment: () => new HDRLoader().loadAsync(HDR_URL),
-    loadModel: () => loadBallGeometry(MODEL_URL),
   });
   mountPanel(document.querySelector<HTMLFormElement>('#panel')!, store, (id) => viewer.focusZone(id));
   store.subscribe((next, previous) => void viewer.apply(next, previous).catch(fail));

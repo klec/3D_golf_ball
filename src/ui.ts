@@ -1,6 +1,6 @@
 import {
-  BALL_COLORS, FONT_IDS, FONT_SIZE_RANGE, MAX_LINE_LENGTH, SURFACES, ZONE_IDS, normalizeLine, normalizePlayNumber,
-  type BallColor, type FontId, type PrintLine, type Surface, type ZoneId, type ZonePrint,
+  BALL_COLORS, FONT_IDS, FONT_SIZE_RANGE, MAX_LINE_LENGTH, ZONE_IDS, normalizeLine, normalizePlayNumber,
+  type BallColor, type FontId, type PrintLine, type ZoneId, type ZonePrint,
 } from './config';
 import { FONTS } from './print/fonts';
 import { readLogo } from './print/logo';
@@ -13,7 +13,6 @@ const ZONE_LABELS: Record<ZoneId, string> = {
   southPole: 'SouthPole',
 };
 const COLOR_LABELS: Record<BallColor, string> = { yellow: 'Жёлтый', white: 'Белый' };
-const SURFACE_LABELS: Record<Surface, string> = { procedural: 'Процедурные', model: 'Готовая модель' };
 const INKS = [
   ['#000000', 'Чёрный'], ['#c8102e', 'Красный'], ['#0b3d91', 'Синий'], ['#00693e', 'Зелёный'],
 ] as const;
@@ -24,12 +23,6 @@ const template = `
     <legend>Цвет мяча</legend>
     <div class="segments">${BALL_COLORS.map(
       (id) => `<label><input type="radio" name="ballColor" value="${id}" /><span><i class="swatch ${id}"></i>${COLOR_LABELS[id]}</span></label>`,
-    ).join('')}</div>
-  </fieldset>
-  <fieldset>
-    <legend>Лунки</legend>
-    <div class="segments">${SURFACES.map(
-      (id) => `<label><input type="radio" name="surface" value="${id}" /><span>${SURFACE_LABELS[id]}</span></label>`,
     ).join('')}</div>
   </fieldset>
   <fieldset>
@@ -105,7 +98,6 @@ export function mountPanel(form: HTMLFormElement, store: ConfigStore, focusZone:
     all('[data-zone]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.zone === zone)));
     all('[data-ink]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ink === print.lines[0].color)));
     all<HTMLInputElement>('[name=ballColor]').forEach((r) => (r.checked = r.value === config.ballColor));
-    all<HTMLInputElement>('[name=surface]').forEach((r) => (r.checked = r.value === config.surface));
   };
 
   const selectZone = (id: ZoneId): void => {
@@ -142,9 +134,6 @@ export function mountPanel(form: HTMLFormElement, store: ConfigStore, focusZone:
   all('[data-zone]').forEach((b) => b.addEventListener('click', () => selectZone(b.dataset.zone as ZoneId)));
   all<HTMLInputElement>('[name=ballColor]').forEach((r) =>
     r.addEventListener('change', () => store.update({ ballColor: r.value as BallColor })),
-  );
-  all<HTMLInputElement>('[name=surface]').forEach((r) =>
-    r.addEventListener('change', () => store.update({ surface: r.value as Surface })),
   );
   playNumber.addEventListener('input', () => {
     playNumber.value = normalizePlayNumber(playNumber.value);

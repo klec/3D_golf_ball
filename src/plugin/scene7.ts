@@ -90,7 +90,6 @@ export function toBallConfig(image: Scene7Image): BallConfig {
   }
   return {
     ballColor: /yellow/i.test(model) ? 'yellow' : 'white',
-    surface: 'procedural',
     // "1-2023_prov1yellow": the number, then the ball model.
     playNumber: normalizePlayNumber((params.get('$playnumber') ?? '').split('-')[0]!),
     playNumberColor: /leftdash/i.test(model) ? '#c8102e' : '#000000',

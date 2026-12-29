@@ -6,10 +6,6 @@ export type ZoneId = (typeof ZONE_IDS)[number];
 export const BALL_COLORS = ['yellow', 'white'] as const;
 export type BallColor = (typeof BALL_COLORS)[number];
 
-/** Generated dimples, or the downloaded model kept for comparison. */
-export const SURFACES = ['procedural', 'model'] as const;
-export type Surface = (typeof SURFACES)[number];
-
 export const FONT_IDS = ['montserrat', 'oswald', 'playfair', 'caveat'] as const;
 export type FontId = (typeof FONT_IDS)[number];
 
@@ -38,7 +34,6 @@ export interface ZonePrint {
 
 export interface BallConfig {
   ballColor: BallColor;
-  surface: Surface;
   /** Printed under both nameplates; an empty string hides it. */
   playNumber: string;
   playNumberColor: string;
@@ -59,7 +54,6 @@ export const createPrint = (text = ''): ZonePrint => ({
 
 export const createDefaultConfig = (): BallConfig => ({
   ballColor: 'yellow',
-  surface: 'procedural',
   playNumber: '1',
   playNumberColor: '#000000',
   zones: {

@@ -45,12 +45,9 @@ const PRINT_CALLS = PRINT_FRAMES.map(
 ).join('\n');
 
 export class BallMaterial extends MeshPhysicalMaterial {
-  private readonly dimpled = { value: false };
-  private readonly dimpleData = { value: null as Texture | null };
-  private readonly dimpleLookup = { value: null as Texture | null };
   private readonly rim = { value: new Color() };
 
-  constructor(prints: Record<ZoneId, Texture>) {
+  constructor(prints: Record<ZoneId, Texture>, dimples: DimpleTextures) {
     super({ roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.13, ior: 1.5 });
     this.onBeforeCompile = (shader) => {
       const frames = PRINT_FRAMES.map(({ frame }) => frame);
@@ -60,9 +57,8 @@ export class BallMaterial extends MeshPhysicalMaterial {
         uZoneRight: { value: frames.map((f) => f.right) },
         uZoneUp: { value: frames.map((f) => f.up) },
         uRimColor: this.rim,
-        uDimpled: this.dimpled,
-        uDimpleData: this.dimpleData,
-        uDimpleLookup: this.dimpleLookup,
+        uDimpleData: { value: dimples.data },
+        uDimpleLookup: { value: dimples.lookup },
       });
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vBallDir;')
@@ -73,7 +69,7 @@ export class BallMaterial extends MeshPhysicalMaterial {
           '#include <normal_fragment_begin>',
           /* glsl */ `
           #include <normal_fragment_begin>
-          if (uDimpled) normal = nonPerturbedNormal = normalize(normalMatrix * dimpleNormal(ballDir));`,
+          normal = nonPerturbedNormal = normalize(normalMatrix * dimpleNormal(ballDir));`,
         )
         .replace('#include <map_fragment>', `vec3 ballDir = normalize(vBallDir);\nfloat bare = 1.0;\n${PRINT_CALLS}`)
         // Fluorescent glow comes from the cover, not from the ink on top of it.
@@ -86,14 +82,6 @@ export class BallMaterial extends MeshPhysicalMaterial {
           #include <opaque_fragment>`,
         );
     };
-  }
-
-  /** Pass null for a model that brings its own dimple normals. */
-  setDimples(textures: DimpleTextures | null): void {
-    this.dimpled.value = textures !== null;
-    if (!textures) return;
-    this.dimpleData.value = textures.data;
-    this.dimpleLookup.value = textures.lookup;
   }
 
   setLook(color: BallColor): void {

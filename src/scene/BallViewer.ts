@@ -1,21 +1,19 @@
 import {
   EquirectangularReflectionMapping, Euler, HemisphereLight, MathUtils, Mesh, NeutralToneMapping, PerspectiveCamera,
-  Quaternion, Scene, Spherical, WebGLRenderer, type BufferGeometry, type DataTexture,
+  Quaternion, Scene, Spherical, WebGLRenderer, type DataTexture,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { ZONE_IDS, type BallConfig, type Surface, type ZoneId } from '../config';
+import { ZONE_IDS, type BallConfig, type ZoneId } from '../config';
 import { PrintTexture } from '../print/PrintTexture';
 import { BallMaterial } from './ballMaterial';
 import { createContactShadow } from './contactShadow';
 import { createDimpledBall } from './createDimpledBall';
 import { createDimpleLayout } from './dimpleLayout';
-import { createDimpleTextures, type DimpleTextures } from './dimpleShader';
+import { createDimpleTextures } from './dimpleShader';
 import { ZONE_FRAMES } from './zones';
 
 export interface BallViewerOptions {
   loadEnvironment(): Promise<DataTexture>;
-  /** Enables the "model" surface. */
-  loadModel?(): Promise<BufferGeometry>;
   /** When false, a plain scroll over the ball scrolls the page; pinch still zooms. */
   wheelZoom?: boolean;
 }
@@ -25,20 +23,6 @@ const VIEW_ELEVATION = MathUtils.degToRad(8);
 /** Puts the softbox at the upper left and the dark part of the studio on the right. */
 const ENVIRONMENT_TILT = new Euler(MathUtils.degToRad(80), Math.PI, 0);
 const TURN_MS = 900;
-
-interface BallShape {
-  geometry: BufferGeometry;
-  dimples: DimpleTextures | null;
-}
-
-const createShape = async (surface: Surface, loadModel: BallViewerOptions['loadModel']): Promise<BallShape> => {
-  if (surface === 'model') {
-    if (!loadModel) throw new Error('No model loader was provided');
-    return { geometry: await loadModel(), dimples: null };
-  }
-  const layout = createDimpleLayout();
-  return { geometry: createDimpledBall(layout), dimples: createDimpleTextures(layout) };
-};
 
 /**
  * OrbitControls drives an invisible orbit camera. Its rotation is applied to the
@@ -55,8 +39,6 @@ export class BallViewer {
   private readonly prints: Record<ZoneId, PrintTexture>;
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly spin = new Quaternion();
-  private readonly shapes = new Map<Surface, BallShape>();
-  private surface: Surface | null = null;
   private turn: { from: Spherical; to: Spherical; start: number } | null = null;
   private frame = 0;
 
@@ -71,12 +53,14 @@ export class BallViewer {
     this.prints = Object.fromEntries(
       ZONE_IDS.map((id) => [id, new PrintTexture(id, anisotropy)]),
     ) as Record<ZoneId, PrintTexture>;
+    const dimples = createDimpleLayout();
+    this.ball.geometry = createDimpledBall(dimples);
     this.ball.material = new BallMaterial({
       standard: this.prints.standard.texture,
       nameplate: this.prints.nameplate.texture,
       northPole: this.prints.northPole.texture,
       southPole: this.prints.southPole.texture,
-    });
+    }, createDimpleTextures(dimples));
 
     this.orbit.position.set(0, 0, DISTANCE.initial);
     if (options.wheelZoom === false) {
@@ -119,27 +103,12 @@ export class BallViewer {
     }
     const number = { text: next.playNumber, color: next.playNumberColor };
     const numberChanged = number.text !== previous?.playNumber || number.color !== previous.playNumberColor;
-    const surfaceJob = next.surface === previous?.surface ? null : this.setSurface(next.surface);
     const jobs = ZONE_IDS.filter(
       (id) =>
         next.zones[id] !== previous?.zones[id] ||
         (numberChanged && id === 'nameplate'),
     ).map((id) => this.prints[id].paint(next.zones[id], number).then(this.requestRender));
-    return Promise.all([surfaceJob, ...jobs]).then(() => undefined);
-  }
-
-  private async setSurface(surface: Surface): Promise<void> {
-    this.surface = surface;
-    let shape = this.shapes.get(surface);
-    if (!shape) {
-      shape = await createShape(surface, this.options.loadModel);
-      this.shapes.set(surface, shape);
-    }
-    // The user may have switched back while the model was loading.
-    if (this.surface !== surface) return;
-    this.ball.geometry = shape.geometry;
-    this.ball.material.setDimples(shape.dimples);
-    this.requestRender();
+    return Promise.all(jobs).then(() => undefined);
   }
 
   /** Smoothly turns the ball so that the zone faces the viewer. */
@@ -163,7 +132,7 @@ export class BallViewer {
     this.resize();
     const position = this.orbit.position.clone();
     const quaternion = this.orbit.quaternion.clone();
-    this.orbit.position.setFromSphericalCoords(DISTANCE.initial, 1.15, 0.45);
+    this.orbit.position.setFromSphericalCoords(DISTANCE.initial, 0.45, -1.2);
     this.orbit.lookAt(0, 0, 0);
     this.draw();
     const source = this.renderer.domElement;

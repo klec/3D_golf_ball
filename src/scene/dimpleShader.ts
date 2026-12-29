@@ -47,7 +47,6 @@ export function createDimpleTextures(dimples: Dimple[]): DimpleTextures {
 }
 
 export const DIMPLE_SHADER = /* glsl */ `
-uniform bool uDimpled;
 uniform highp sampler2D uDimpleData;
 uniform highp sampler2D uDimpleLookup;
 uniform mat3 normalMatrix;
