@@ -1,7 +1,7 @@
 import type { BallConfig, ZoneId } from '../config';
 import { BallViewer } from '../scene/BallViewer';
 import { loadEnvironment } from './assets';
-import { parseScene7Url, toBallConfig, type Scene7Image } from './scene7';
+import { loadScene7Picture, parseScene7Url, toBallConfig, type Scene7Image } from './scene7';
 
 const CONTAINER = '.configurator-main-image';
 const THUMBNAILS = '.configurator-product-thumbnails';
@@ -78,7 +78,7 @@ export class Carousel3D {
 
     // Beside the container, not inside: slick would turn it into a slide.
     container.after(this.stage);
-    this.viewer = new BallViewer(canvas, { loadEnvironment, wheelZoom: false });
+    this.viewer = new BallViewer(canvas, { loadEnvironment, loadPicture: loadScene7Picture, wheelZoom: false });
 
     container.addEventListener('click', this.onCarouselClick, true);
     this.resizeObserver = new ResizeObserver(this.schedule);

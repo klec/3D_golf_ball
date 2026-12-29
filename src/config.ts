@@ -14,6 +14,8 @@ export interface Logo {
   url: string;
   /** Longest side on the ball in radians; omitted for the default size. */
   angle?: number;
+  /** Vertical scale, 1 when omitted. */
+  scaleY?: number;
 }
 
 export interface PrintLine {
@@ -30,6 +32,11 @@ export interface ZonePrint {
   logo: Logo | null;
   /** Small mark beside the nameplate; other zones ignore it. */
   marking: Logo | null;
+  /**
+   * Ready-made picture of the print. Once loaded it replaces the lines, and on the
+   * nameplate also the placeholder, number and marking, which remain as a fallback.
+   */
+  artwork: Logo | null;
 }
 
 export interface BallConfig {
@@ -50,6 +57,7 @@ export const createPrint = (text = ''): ZonePrint => ({
   font: 'montserrat',
   logo: null,
   marking: null,
+  artwork: null,
 });
 
 export const createDefaultConfig = (): BallConfig => ({

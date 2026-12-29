@@ -4,7 +4,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ZONE_IDS, type BallConfig, type ZoneId } from '../config';
-import { PrintTexture } from '../print/PrintTexture';
+import { PrintTexture, type PictureLoader } from '../print/PrintTexture';
 import { BallMaterial } from './ballMaterial';
 import { createContactShadow } from './contactShadow';
 import { createDimpledBall } from './createDimpledBall';
@@ -14,6 +14,8 @@ import { ZONE_FRAMES } from './zones';
 
 export interface BallViewerOptions {
   loadEnvironment(): Promise<DataTexture>;
+  /** Overrides how print pictures are fetched. */
+  loadPicture?: PictureLoader;
   /** When false, a plain scroll over the ball scrolls the page; pinch still zooms. */
   wheelZoom?: boolean;
 }
@@ -51,7 +53,7 @@ export class BallViewer {
 
     const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
     this.prints = Object.fromEntries(
-      ZONE_IDS.map((id) => [id, new PrintTexture(id, anisotropy)]),
+      ZONE_IDS.map((id) => [id, new PrintTexture(id, anisotropy, options.loadPicture)]),
     ) as Record<ZoneId, PrintTexture>;
     const dimples = createDimpleLayout();
     this.ball.geometry = createDimpledBall(dimples);

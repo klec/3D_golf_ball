@@ -17,7 +17,7 @@ npm run build:plugin  # сборка плагина в plugin/golf-ball-3d.js
 
 ## Плагин для страницы товара
 
-`plugin/golf-ball-3d.js` добавляет 3D-мяч в карусель конфигуратора, где картинки строит Scene7. Это один файл, HDR-окружение и шрифт лежат внутри него. Откройте страницу товара, затем в консоли DevTools выполните:
+`plugin/golf-ball-3d.js` добавляет 3D-мяч в карусель конфигуратора, где картинки строит Scene7. Это один файл, HDR-окружение и запасной шрифт лежат внутри него. Откройте страницу товара, затем в консоли DevTools выполните:
 
 ```js
 document.head.appendChild(Object.assign(document.createElement('script'), {
@@ -37,12 +37,14 @@ document.head.appendChild(Object.assign(document.createElement('script'), {
 |---|---|
 | Имя шаблона (`2023_ProV1Yellow` + `Standard`) | Цвет мяча и сторона |
 | `$playnumber` | Игровой номер на Nameplate |
-| `$stdmsg1…3text`, `…fontsize`, `…color` | Строки в зоне Standard |
+| `$stdmsg1…3text`, `…font`, `…fontsize`, `…color` | Строки в зоне Standard |
 | `$northmsg…`, `$southmsg…` | Строки на полюсах |
 | `$stdlogoimage`, `$northlogoimage`, `$southlogoimage` | Логотип, картинка по id из той же папки Scene7 |
 | `$marking` | Метка рядом с Nameplate |
 
-Параметр `…font` не учитывается: надписи всегда набираются Montserrat, близким по виду к шрифту `Default`. Вместо логотипа производителя стоит нейтральная заглушка. Цвет мяча определяется по имени шаблона: есть `Yellow` — жёлтый, иначе белый.
+**Шрифт и логотип.** Ни шрифта магазина, ни логотипа в этом репозитории нет, плагин получает их от Scene7 во время работы. Текст Scene7 печатает отдельной прозрачной картинкой, шрифтом из параметра `…font`. Надпись Nameplate, номер и метка снимаются с рендера Nameplate. Если такая картинка не загрузилась, вместо неё появляются Montserrat и нейтральная заглушка.
+
+Цвет мяча определяется по имени шаблона: есть `Yellow` — жёлтый, иначе белый.
 
 ## Структура
 
@@ -62,6 +64,7 @@ document.head.appendChild(Object.assign(document.createElement('script'), {
 | `src/scene/zones.ts` | Положение и ориентация зон печати |
 | `src/scene/contactShadow.ts` | Мягкая тень под мячом |
 | `src/plugin/scene7.ts` | Разбор URL Scene7 в `BallConfig` |
+| `src/plugin/stamp.ts` | Снимает печать Nameplate с рендера Scene7 |
 | `src/plugin/Carousel3D.ts` | Миниатюра, показ мяча и слежение за каруселью |
 | `src/plugin/assets.ts` | HDR и шрифт, встроенные в скрипт |
 | `plugin/golf-ball-3d.js` | Собранный плагин, его отдаёт CDN |

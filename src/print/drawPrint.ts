@@ -51,10 +51,13 @@ const textBlock = (
   };
 };
 
-const imageBlock = (image: HTMLImageElement, angle: number): Block => {
-  const scale = (angle * PX_PER_RADIAN) / Math.max(image.naturalWidth, image.naturalHeight, 1);
-  const width = image.naturalWidth * scale;
-  const height = image.naturalHeight * scale;
+export type PrintImage = HTMLImageElement | HTMLCanvasElement;
+
+const imageBlock = (image: PrintImage, angle: number, scaleY = 1): Block => {
+  const [w, h] = image instanceof HTMLImageElement ? [image.naturalWidth, image.naturalHeight] : [image.width, image.height];
+  const scale = (angle * PX_PER_RADIAN) / Math.max(w, h, 1);
+  const width = w * scale;
+  const height = h * scale * scaleY;
   return { width, height, draw: (ctx, top) => ctx.drawImage(image, -width / 2, top, width, height) };
 };
 
@@ -71,21 +74,29 @@ export interface PrintSource {
   zone: ZoneId;
   print: ZonePrint;
   number: PlayNumber;
-  logo: HTMLImageElement | null;
-  marking: HTMLImageElement | null;
+  logo: PrintImage | null;
+  marking: PrintImage | null;
+  artwork: PrintImage | null;
 }
 
 export function drawPrint(ctx: CanvasRenderingContext2D, source: PrintSource): void {
-  const { zone, print, number, logo, marking } = source;
+  const { zone, print, number, logo, marking, artwork } = source;
   const size = PRINT_CANVAS_SIZE;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, size, size);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
 
+  if (artwork) {
+    const block = imageBlock(artwork, print.artwork?.angle ?? LOGO_ANGLE, print.artwork?.scaleY);
+    ctx.setTransform(1, 0, 0, 1, size / 2, size / 2);
+    block.draw(ctx, -block.height / 2);
+    if (zone === 'nameplate') return;
+  }
+
   const blocks: Block[] = [];
-  if (logo) blocks.push(imageBlock(logo, print.logo?.angle ?? LOGO_ANGLE));
-  const lines = print.lines.filter((line) => line.text.trim());
+  if (logo) blocks.push(imageBlock(logo, print.logo?.angle ?? LOGO_ANGLE, print.logo?.scaleY));
+  const lines = artwork ? [] : print.lines.filter((line) => line.text.trim());
   if (lines.length) blocks.push(textBlock(ctx, lines, print.font));
   if (zone === 'nameplate') {
     if (!blocks.length) blocks.push(textBlock(ctx, [PLACEHOLDER], 'montserrat'));
